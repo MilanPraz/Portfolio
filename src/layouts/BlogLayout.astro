@@ -1,6 +1,7 @@
 ---
 import { AstroFont } from 'astro-font';
 import { Icon } from 'astro-icon/components';
+import ChatWidget from '../components/chat/ChatWidget.astro';
 import BaseHead from '../components/BaseHead.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 
@@ -90,5 +91,6 @@ const { bgClass = '' } = Astro.props;
     <div class="bg-background min-h-screen px-6">
       <slot />
     </div>
+    <ChatWidget />
   </body>
 </html>

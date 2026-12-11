@@ -1,0 +1,659 @@
+---
+/**
+ * Floating "Ask about Milan" AI chat widget.
+ * Talks to the HireMe RAG API (PUBLIC_HIREME_API_URL). Dependency-free:
+ * a small boot script handles open/close; the chat logic is code-split and
+ * only downloaded when the visitor first hovers, focuses or opens the launcher.
+ */
+const suggestions = [
+  "What are Milan's main skills?",
+  'What projects has Milan built?',
+  "Tell me about Milan's work experience",
+  'Is Milan AWS certified?',
+];
+---
+
+<div class="hm-chat" data-hm-root>
+  <div
+    id="hm-chat-panel"
+    class="hm-panel"
+    role="dialog"
+    aria-label="Ask about Milan"
+    aria-describedby="hm-chat-subtitle"
+    hidden
+  >
+    <header class="hm-header">
+      <div class="hm-header-text">
+        <p class="hm-title">
+          <span class="hm-status" aria-hidden="true"></span>
+          Ask about Milan
+        </p>
+        <p id="hm-chat-subtitle" class="hm-subtitle">
+          AI assistant · answers from Milan's CV &amp; projects
+        </p>
+      </div>
+      <div class="hm-header-actions">
+        <button type="button" class="hm-text-btn" data-hm-clear hidden>
+          Clear chat
+        </button>
+        <button
+          type="button"
+          class="hm-icon-btn"
+          data-hm-close
+          aria-label="Close chat"
+          title="Close"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="hm-scroller" data-hm-scroller>
+      <div class="hm-welcome" data-hm-welcome>
+        <div class="hm-msg hm-msg--assistant">
+          <div class="hm-bubble">
+            Hi! 👋 I can answer questions about Milan's skills, experience,
+            education, certifications and projects. What would you like to know?
+          </div>
+        </div>
+        <ul class="hm-chips" aria-label="Suggested questions">
+          {
+            suggestions.map((q) => (
+              <li>
+                <button type="button" class="hm-chip" data-hm-chip>
+                  {q}
+                </button>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div class="hm-list" data-hm-list></div>
+    </div>
+
+    <div class="sr-only" aria-live="polite" data-hm-live></div>
+
+    <form class="hm-form" data-hm-form novalidate>
+      <div class="hm-input-wrap">
+        <label for="hm-chat-input" class="sr-only">Your question about Milan</label>
+        <textarea
+          id="hm-chat-input"
+          class="hm-input"
+          data-hm-input
+          rows="1"
+          maxlength="500"
+          placeholder="Ask a question…"
+          aria-describedby="hm-chat-note"
+          autocomplete="off"></textarea>
+        <button
+          type="submit"
+          class="hm-send"
+          data-hm-send
+          aria-label="Send question"
+          disabled
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="m5 12 7-7 7 7M12 19V5"></path>
+          </svg>
+        </button>
+      </div>
+      <p class="hm-hint" data-hm-hint role="alert" hidden></p>
+      <div class="hm-meta">
+        <p id="hm-chat-note">Chats are logged to improve this assistant.</p>
+        <span class="hm-counter" data-hm-counter hidden></span>
+      </div>
+    </form>
+  </div>
+
+  <button
+    type="button"
+    class="hm-launcher"
+    data-hm-launcher
+    aria-label="Ask about Milan"
+    aria-expanded="false"
+    aria-controls="hm-chat-panel"
+  >
+    <svg class="hm-launcher-chat" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+      <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
+      <path d="M8 12h.01M12 12h.01M16 12h.01"></path>
+    </svg>
+    <svg class="hm-launcher-close" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path d="m6 9 6 6 6-6"></path>
+    </svg>
+    <span class="hm-tooltip" aria-hidden="true">Ask about Milan</span>
+  </button>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-hm-root]');
+
+  if (root) {
+    const panel = root.querySelector<HTMLElement>('.hm-panel')!;
+    const launcher = root.querySelector<HTMLButtonElement>('[data-hm-launcher]')!;
+    const closeBtn = root.querySelector<HTMLButtonElement>('[data-hm-close]')!;
+    const input = root.querySelector<HTMLTextAreaElement>('[data-hm-input]')!;
+    const scroller = root.querySelector<HTMLElement>('[data-hm-scroller]')!;
+    const OPEN_KEY = 'hireme-chat:open';
+    const mobile = window.matchMedia('(max-width: 639px)');
+
+    let core: Promise<void> | null = null;
+    const loadCore = () =>
+      (core ??= import('./chat-core').then((m) => m.initChat(root)));
+
+    const remember = (open: boolean) => {
+      try {
+        sessionStorage.setItem(OPEN_KEY, open ? '1' : '0');
+      } catch {
+        /* ignore */
+      }
+    };
+
+    async function open(opts: { focus?: boolean } = {}) {
+      const { focus = true } = opts;
+      await loadCore();
+      panel.hidden = false;
+      root!.dataset.open = 'true';
+      launcher.setAttribute('aria-expanded', 'true');
+      document.documentElement.classList.add('hm-chat-open');
+      scroller.scrollTop = scroller.scrollHeight;
+      remember(true);
+      if (focus) input.focus();
+    }
+
+    function close() {
+      panel.hidden = true;
+      delete root!.dataset.open;
+      launcher.setAttribute('aria-expanded', 'false');
+      document.documentElement.classList.remove('hm-chat-open');
+      remember(false);
+      launcher.focus();
+    }
+
+    // Warm up the chat chunk as soon as the visitor shows intent.
+    launcher.addEventListener('pointerenter', () => void loadCore(), { once: true });
+    launcher.addEventListener('focus', () => void loadCore(), { once: true });
+
+    launcher.addEventListener('click', () => (panel.hidden ? void open() : close()));
+    closeBtn.addEventListener('click', close);
+
+    panel.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        close();
+        return;
+      }
+      // Full-screen on mobile: keep Tab focus inside the dialog.
+      if (e.key === 'Tab' && mobile.matches) {
+        const focusables = [
+          ...panel.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), textarea, a[href]'
+          ),
+        ].filter((el) => el.offsetParent !== null);
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+      }
+    });
+
+    // Keep the chat open across page navigation on desktop (no focus steal).
+    try {
+      if (sessionStorage.getItem(OPEN_KEY) === '1' && !mobile.matches) {
+        void open({ focus: false });
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+</script>
+
+<style is:global>
+  .hm-chat {
+    --hm-edge: 1.25rem;
+    --hm-panel-radius: calc(var(--radius) + 6px);
+    position: fixed;
+    right: max(var(--hm-edge), env(safe-area-inset-right));
+    bottom: max(var(--hm-edge), env(safe-area-inset-bottom));
+    z-index: 60;
+    color: var(--foreground);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  .hm-chat svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .hm-chat button {
+    cursor: pointer;
+  }
+  .hm-chat button:disabled {
+    cursor: not-allowed;
+  }
+  .hm-chat :is(button, a, textarea):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* ---------- launcher ---------- */
+  .hm-launcher {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 9999px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    box-shadow:
+      0 8px 24px -6px rgb(0 0 0 / 0.3),
+      0 2px 6px rgb(0 0 0 / 0.08);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .hm-launcher:hover {
+    transform: translateY(-2px);
+  }
+  .hm-launcher-close,
+  .hm-launcher[aria-expanded='true'] .hm-launcher-chat {
+    display: none;
+  }
+  .hm-launcher[aria-expanded='true'] .hm-launcher-close {
+    display: block;
+  }
+
+  .hm-tooltip {
+    position: absolute;
+    right: calc(100% + 0.625rem);
+    top: 50%;
+    translate: 0 -50%;
+    white-space: nowrap;
+    padding: 0.25rem 0.625rem;
+    border-radius: calc(var(--radius) - 4px);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.6875rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+  }
+  @media (hover: hover) {
+    .hm-launcher:hover .hm-tooltip {
+      opacity: 1;
+    }
+  }
+  .hm-launcher:focus-visible .hm-tooltip {
+    opacity: 1;
+  }
+  .hm-launcher[aria-expanded='true'] .hm-tooltip {
+    display: none;
+  }
+
+  /* ---------- panel ---------- */
+  .hm-panel {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 0.75rem);
+    display: flex;
+    flex-direction: column;
+    width: 380px;
+    height: min(560px, calc(100dvh - 7rem));
+    overflow: hidden;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: var(--hm-panel-radius);
+    box-shadow:
+      0 24px 48px -12px rgb(0 0 0 / 0.18),
+      0 4px 12px rgb(0 0 0 / 0.06);
+    transform-origin: bottom right;
+    animation: hm-pop 0.18s ease-out;
+  }
+  .hm-panel[hidden] {
+    display: none;
+  }
+  .dark .hm-panel {
+    box-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.6);
+  }
+
+  @keyframes hm-pop {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+
+  .hm-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.875rem 0.875rem 0.875rem 1.125rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .hm-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 500;
+    font-size: 0.9375rem;
+    color: var(--foreground);
+  }
+  .hm-status {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    background: var(--color-green-700, #15803d);
+  }
+  .hm-subtitle {
+    margin-top: 0.125rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.6875rem;
+    color: var(--muted-foreground);
+  }
+  .hm-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
+  }
+  .hm-text-btn {
+    padding: 0.25rem 0.625rem;
+    border-radius: 9999px;
+    border: 1px dashed var(--border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.6875rem;
+    color: var(--muted-foreground);
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .hm-text-btn:hover {
+    border-color: var(--muted-foreground);
+    color: var(--foreground);
+  }
+  .hm-icon-btn {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 9999px;
+    color: var(--muted-foreground);
+    transition: background 0.15s, color 0.15s;
+  }
+  .hm-icon-btn:hover {
+    background: var(--secondary);
+    color: var(--foreground);
+  }
+
+  /* ---------- messages ---------- */
+  .hm-scroller {
+    position: relative;
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 1rem;
+  }
+  .hm-list,
+  .hm-welcome {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .hm-welcome[hidden] {
+    display: none;
+  }
+
+  .hm-msg {
+    display: flex;
+  }
+  .hm-msg--user {
+    justify-content: flex-end;
+  }
+  .hm-bubble {
+    max-width: 85%;
+    padding: 0.625rem 0.875rem;
+    border-radius: var(--radius);
+    overflow-wrap: anywhere;
+  }
+  .hm-msg--assistant .hm-bubble,
+  .hm-msg--error .hm-bubble {
+    background: var(--secondary);
+    color: var(--foreground);
+    border-bottom-left-radius: 0.25rem;
+  }
+  .hm-msg--user .hm-bubble {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-bottom-right-radius: 0.25rem;
+    white-space: pre-wrap;
+  }
+  .hm-msg--error .hm-bubble {
+    background: color-mix(in oklch, var(--destructive) 10%, var(--background));
+    border: 1px solid color-mix(in oklch, var(--destructive) 30%, transparent);
+  }
+
+  /* Markdown inside assistant bubbles */
+  .hm-md > * + * {
+    margin-top: 0.5rem;
+  }
+  .hm-md strong {
+    font-weight: 600;
+  }
+  .hm-md em {
+    font-style: italic;
+  }
+  .hm-md ul,
+  .hm-md ol {
+    padding-left: 1.125rem;
+  }
+  .hm-md ul {
+    list-style: disc;
+  }
+  .hm-md ol {
+    list-style: decimal;
+  }
+  .hm-md li + li {
+    margin-top: 0.25rem;
+  }
+  .hm-md li::marker {
+    color: var(--muted-foreground);
+  }
+  .hm-md a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-color: var(--muted-foreground);
+  }
+  .hm-md a:hover {
+    text-decoration-color: currentColor;
+  }
+  .hm-md code {
+    padding: 0.0625rem 0.3125rem;
+    border-radius: 0.25rem;
+    background: var(--background);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.8125em;
+  }
+  .hm-md hr {
+    border: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .hm-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .hm-chip {
+    padding: 0.3125rem 0.875rem;
+    border-radius: 9999px;
+    border: 1px dashed var(--border);
+    background: var(--secondary);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+    text-align: left;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .hm-chip:hover {
+    border-color: var(--muted-foreground);
+    color: var(--foreground);
+  }
+
+  .hm-typing {
+    display: flex;
+    gap: 0.3rem;
+    padding: 0.875rem 1rem;
+  }
+  .hm-typing > span:not(.sr-only) {
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 9999px;
+    background: var(--muted-foreground);
+    animation: hm-bounce 1.2s infinite ease-in-out;
+  }
+  .hm-typing > span:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .hm-typing > span:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  @keyframes hm-bounce {
+    0%,
+    60%,
+    100% {
+      transform: translateY(0);
+      opacity: 0.4;
+    }
+    30% {
+      transform: translateY(-4px);
+      opacity: 1;
+    }
+  }
+
+  /* ---------- input ---------- */
+  .hm-form {
+    padding: 0.75rem 1rem 0.625rem;
+    border-top: 1px solid var(--border);
+  }
+  .hm-input-wrap {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.5rem;
+    padding: 0.375rem 0.375rem 0.375rem 0.875rem;
+    border: 1px solid var(--input);
+    border-radius: var(--radius);
+    background: var(--background);
+    transition: border-color 0.15s;
+  }
+  .hm-input-wrap:focus-within {
+    border-color: var(--ring);
+  }
+  .hm-input {
+    flex: 1;
+    min-height: 2rem;
+    max-height: 9rem;
+    padding: 0.3125rem 0;
+    resize: none;
+    background: transparent;
+    color: var(--foreground);
+    font-size: 0.875rem;
+    line-height: 1.375rem;
+  }
+  .hm-input::placeholder {
+    color: var(--muted-foreground);
+  }
+  /* The wrapper shows focus; the textarea itself needs no extra ring. */
+  .hm-chat .hm-input:focus-visible {
+    outline: none;
+  }
+  .hm-send {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 2rem;
+    height: 2rem;
+    border-radius: calc(var(--radius) - 2px);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    transition: opacity 0.15s;
+  }
+  .hm-send:disabled {
+    opacity: 0.35;
+  }
+  .hm-hint {
+    margin-top: 0.375rem;
+    font-size: 0.75rem;
+    color: var(--destructive);
+  }
+  .hm-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.375rem;
+    font-size: 0.6875rem;
+    color: var(--muted-foreground);
+  }
+  .hm-counter {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .hm-counter--max {
+    color: var(--destructive);
+  }
+
+  /* ---------- mobile: full screen ---------- */
+  @media (max-width: 639px) {
+    .hm-chat {
+      --hm-edge: 1rem;
+    }
+    .hm-launcher {
+      width: 3rem;
+      height: 3rem;
+    }
+    .hm-panel {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      border: 0;
+      border-radius: 0;
+      padding-bottom: env(safe-area-inset-bottom);
+      transform-origin: bottom center;
+    }
+    .hm-chat[data-open] .hm-launcher {
+      display: none;
+    }
+    html.hm-chat-open,
+    html.hm-chat-open body {
+      overflow: hidden;
+    }
+    /* 16px stops iOS Safari from zooming into the input. */
+    .hm-input {
+      font-size: 1rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hm-panel,
+    .hm-typing > span:not(.sr-only) {
+      animation: none;
+    }
+    .hm-launcher,
+    .hm-launcher:hover {
+      transition: none;
+      transform: none;
+    }
+    .hm-typing > span:not(.sr-only) {
+      opacity: 0.7;
+    }
+  }
+</style>
