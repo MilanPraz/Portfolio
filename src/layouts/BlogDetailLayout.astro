@@ -1,6 +1,7 @@
 ---
 import { AstroFont } from 'astro-font';
 import { Icon } from 'astro-icon/components';
+import ChatWidget from '../components/chat/ChatWidget.astro';
 import BaseHead from '../components/BaseHead.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 import type { CollectionEntry } from 'astro:content';
@@ -109,5 +110,6 @@ const formattedDate = pubDate.toLocaleDateString('en-US', {
     <div class="bg-background max-w-2xl px-6 mx-auto min-h-screen">
       <slot />
     </div>
+    <ChatWidget />
   </body>
 </html>
