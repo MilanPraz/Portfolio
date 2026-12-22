@@ -1,6 +1,6 @@
 ---
 title: Realtime Chat App
-description: A realtime chat app that allows users to chat with each other.
+description: A real-time chat application built with React, TypeScript and Socket.io that combines instant messaging with WebRTC audio calls in a responsive interface.
 pubDate: 2023-08-01
 # heroImage: ../assets/realtime-chat-app.png
 stacks: ['React', 'TypeScript', 'Socket.io']

@@ -1,6 +1,6 @@
 ---
 title: Database Schema Visualizer
-description: A database schema visualizer that allows users to visualize their database schema.
+description: An interactive database schema editor built with React and TypeScript that turns DBML into draggable tables and relationship edges, so developers can design and validate schemas visually.
 pubDate: 'May 14 2023'
 # heroImage: ../assets/database-schema-visualizer.png
 liveURL: https://database-schema-visualizer.vercel.app/

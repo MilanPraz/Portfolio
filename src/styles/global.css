@@ -377,6 +377,11 @@ hr {
   @apply text-2xl font-semibold text-foreground py-4;
 }
 
+/* Markdown `#` headings demoted to <h2> at build time keep the h1 look. */
+.prose h2.md-h1 {
+  @apply font-normal;
+}
+
 .prose h3 {
   @apply text-xl font-medium text-foreground py-4;
 }

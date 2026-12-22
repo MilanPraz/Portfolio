@@ -1,6 +1,6 @@
 ---
 title: JSON Form Builder
-description: A form builder that generates JSON schema from a form.
+description: A dynamic form builder built with React and TypeScript that lets you configure input components in real time, preview the form live and export its structure as JSON, with built-in validation.
 pubDate: 2023-08-01
 # heroImage: ../assets/json-form-builder.png
 liveURL: https://formbuilder.milanprajapati.com.np
