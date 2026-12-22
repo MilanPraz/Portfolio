@@ -3,6 +3,9 @@ import { Icon } from 'astro-icon/components';
 import Capsule from './home/Capsule.astro';
 import Link from './home/Link.astro';
 import TooltipWrapper from './home/TooltipWrapper.astro';
+import { AUTHOR } from '../consts';
+
+const LINKEDIN_URL = AUTHOR.sameAs.find((url) => url.includes('linkedin.com'))!;
 
 const techStacks = [
   'Full-Stack Development',
@@ -57,7 +60,11 @@ const techStacks = [
 
       <div class="flex items-center gap-4">
         <TooltipWrapper label="resume">
-          <Link href="/resume" variant="primary" ariaLabel="resume link">
+          <Link
+            href={LINKEDIN_URL}
+            variant="primary"
+            ariaLabel="Resume on LinkedIn (opens in a new tab)"
+          >
             <Icon name="doc" size={18} />
             resume
           </Link>
