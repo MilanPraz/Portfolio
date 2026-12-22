@@ -136,6 +136,7 @@ const suggestions = [
     const input = root.querySelector<HTMLTextAreaElement>('[data-hm-input]')!;
     const scroller = root.querySelector<HTMLElement>('[data-hm-scroller]')!;
     const OPEN_KEY = 'hireme-chat:open';
+    const FIRST_VISIT_KEY = 'hireme-chat:first-visit';
     const mobile = window.matchMedia('(max-width: 639px)');
 
     let core: Promise<void> | null = null;
@@ -206,6 +207,9 @@ const suggestions = [
     // Keep the chat open across page navigation on desktop (no focus steal).
     try {
       if (sessionStorage.getItem(OPEN_KEY) === '1' && !mobile.matches) {
+        void open({ focus: false });
+      } else if (localStorage.getItem(FIRST_VISIT_KEY) !== '1') {
+        localStorage.setItem(FIRST_VISIT_KEY, '1');
         void open({ focus: false });
       }
     } catch {
