@@ -1,6 +1,6 @@
 ---
 title: Task Management Kanban Board
-description: A task management system that allows users to create, assign, and track tasks using a Kanban-style board.
+description: A Kanban-style task and student management board built with Next.js and TypeScript, letting consultancy teams create, assign and track work through smooth drag-and-drop columns.
 pubDate: 2023-08-01
 liveURL: https://kanban.milanprajapati.com.np
 githubURL: https://github.com/MilanPraz/kanban-board

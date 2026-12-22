@@ -1,6 +1,6 @@
 ---
 title: Ecommerce Clothing Brand Siyodhago
-description: An e-commerce clothing brand website.
+description: Siyodhago, a responsive e-commerce storefront for a clothing brand built with Next.js, React and TypeScript, featuring product search and filtering, cart management and a streamlined checkout.
 pubDate: 2023-08-01
 # heroImage: ../assets/ecommerce-clothing-brand-siyodhago.png
 liveURL: https://siyodhago.milanprajapati.com.np

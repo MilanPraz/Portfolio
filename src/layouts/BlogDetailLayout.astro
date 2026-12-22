@@ -1,14 +1,31 @@
 ---
-import { AstroFont } from 'astro-font';
 import { Icon } from 'astro-icon/components';
 import ChatWidget from '../components/chat/ChatWidget.astro';
 import BaseHead from '../components/BaseHead.astro';
-import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 import type { CollectionEntry } from 'astro:content';
+import { AUTHOR } from '../consts';
+import { blogPostingSchema } from '../lib/seo';
 
 type Props = CollectionEntry<'blog'>['data'];
 
-const { title, readTime, pubDate, tags } = Astro.props;
+const { title, description, readTime, pubDate, updatedDate, tags, heroImage } =
+  Astro.props;
+
+// Astro's stock template placeholders make poor share previews; fall back to
+// the site's default OG card until a post has its own image.
+const shareImage =
+  heroImage && !heroImage.src.includes('blog-placeholder') ? heroImage : undefined;
+
+const jsonLd = blogPostingSchema({
+  title,
+  description,
+  path: Astro.url.pathname,
+  pubDate,
+  updatedDate,
+  image: shareImage ? new URL(shareImage.src, Astro.site).href : undefined,
+  tags,
+  site: Astro.site,
+});
 const formattedDate = pubDate.toLocaleDateString('en-US', {
   month: 'long',
   year: 'numeric',
@@ -18,21 +35,15 @@ const formattedDate = pubDate.toLocaleDateString('en-US', {
 <!doctype html>
 <html lang="en">
   <head>
-    <BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
-
-    <AstroFont
-      config={[
-        {
-          name: 'Vietnam',
-          src: [],
-          googleFontsURL:
-            'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap',
-          preload: true,
-          display: 'swap',
-          selector: 'body',
-          fallback: 'sans-serif',
-        },
-      ]}
+    <BaseHead
+      title={title}
+      description={description}
+      image={shareImage}
+      type="article"
+      publishedTime={pubDate}
+      modifiedTime={updatedDate}
+      tags={tags}
+      jsonLd={jsonLd}
     />
   </head>
 
@@ -66,8 +77,9 @@ const formattedDate = pubDate.toLocaleDateString('en-US', {
     <!-- Toggle button (example) -->
     <section class="max-w-2xl px-6 mx-auto space-y-8">
       <div class="pt-10 flex items-center justify-between">
-        <button
-          onclick="goBack()"
+        <a
+          href="/blog"
+          onclick="event.preventDefault(); goBack()"
           class="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer group/back"
         >
           <Icon
@@ -75,21 +87,21 @@ const formattedDate = pubDate.toLocaleDateString('en-US', {
             class="rotate-180 group-hover/back:rotate-0 transition-transform duration-300"
           />
           Back to blogs
-        </button>
+        </a>
         <button
-          onclick="
-          toggleTheme()"
+          aria-label="Toggle theme"
+          onclick="toggleTheme()"
           class="top-2 right-2 border px-3 py-3 rounded-full text-sm"
         >
           <Icon name="sun" />
         </button>
       </div>
       <div>
-        <h2 class="text-5xl font-thin mb-4">{title}</h2>
+        <h1 class="text-5xl font-thin mb-4">{title}</h1>
         <div class="flex items-center text-xs text-muted-foreground gap-4">
           <span class="flex items-center gap-2 font-mono">
             <Icon name="calendar" class="h-3 w-3" />
-            {formattedDate}
+            <time datetime={pubDate.toISOString()}>{formattedDate}</time>
           </span>
           <span class="flex items-center gap-1 font-mono">
             <!-- //dot -->
@@ -99,7 +111,7 @@ const formattedDate = pubDate.toLocaleDateString('en-US', {
           <span class="flex items-center gap-1 font-mono">
             <!-- //dot -->
             <div class="w-1 h-1 bg-muted-foreground rounded-full"></div>
-            Milan Praz
+            {AUTHOR.name}
           </span>
         </div>
         <!-- <p class="text-muted-foreground text-sm font-light"></p> -->

@@ -6,9 +6,16 @@ import FeaturedProjects from '@/components/FeaturedProjects.astro';
 import FeaturedThoughts from '@/components/FeaturedThoughts.astro';
 import ContactDetail from '@/components/ContactDetail.astro';
 import Tooltip from '@/components/home/Tooltip.astro';
+import { homeSchema } from '@/lib/seo';
+
+const jsonLd = homeSchema(Astro.site);
 ---
 
-<BaseLayout>
+<BaseLayout
+  title="Milan Praz | Software Developer (Next.js, TypeScript, Node.js)"
+  type="profile"
+  jsonLd={jsonLd}
+>
   <main class="px-6 sm:px-8">
     <!-- Dot Navigation -->
     <div
